@@ -14,6 +14,7 @@
     justify-content:center;
     font-family:sans-serif;
     overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
   }
   #bg{
     position:fixed;inset:0;
@@ -48,7 +49,7 @@
   }
   #progress{width:110px;height:7px;background:rgba(255,255,255,0.15);border-radius:50px;overflow:hidden}
   #progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#e87fa8,#ff3d7f);border-radius:50px;transition:width 0.3s}
-  .heart{position:absolute;top:-60px;cursor:pointer;animation:fall linear forwards;transform-origin:center;pointer-events:auto;}
+  .heart{position:absolute;top:-60px;cursor:pointer;animation:fall linear forwards;transform-origin:center;pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
   @keyframes fall{0%{transform:translateY(0) rotate(-5deg)}100%{transform:translateY(650px) rotate(15deg)}}
   .heart.caught{animation:pop 0.35s ease forwards!important;pointer-events:none}
   @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.8)}100%{transform:scale(0);opacity:0}}
@@ -111,7 +112,9 @@ function spawnHeart(){
   el.style.animationDuration=dur+"s";
   el.style.fontSize=(20+Math.random()*16)+"px";
   game.appendChild(el);
-  el.addEventListener("click",e=>{e.stopPropagation();catchHeart(el,x);});
+  let touched=false;
+  el.addEventListener("touchstart",e=>{e.preventDefault();touched=true;catchHeart(el,x);},{passive:false});
+  el.addEventListener("click",e=>{e.stopPropagation();if(!touched)catchHeart(el,x);touched=false;});
   setTimeout(()=>{if(el.parentNode)el.remove();},dur*1000+100);
 }
 function catchHeart(el,x){
