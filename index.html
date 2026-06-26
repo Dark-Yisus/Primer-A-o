@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atrapa mis corazones 💕</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff0f5;font-family:sans-serif}
+  #game{position:relative;width:500px;height:520px;background:linear-gradient(180deg,#fff0f5 0%,#ffe4ef 100%);border-radius:16px;overflow:hidden;cursor:pointer;user-select:none;box-shadow:0 4px 24px #f9c5d580}
+  #score-bar{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.85);border-radius:50px;padding:8px 20px;font-size:15px;color:#c24475;font-weight:500;z-index:10}
+  #progress{width:140px;height:8px;background:#ffd0e3;border-radius:50px;overflow:hidden}
+  #progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#e87fa8,#c24475);border-radius:50px;transition:width 0.3s}
+  .heart{position:absolute;top:-60px;font-size:28px;cursor:pointer;animation:fall linear forwards;transform-origin:center;pointer-events:auto}
+  @keyframes fall{0%{transform:translateY(0) rotate(0deg) scale(1)}100%{transform:translateY(600px) rotate(20deg) scale(0.85)}}
+  .heart.caught{animation:pop 0.35s ease forwards!important;pointer-events:none}
+  @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.7)}100%{transform:scale(0);opacity:0}}
+  .plus{position:absolute;font-size:18px;color:#c24475;font-weight:700;pointer-events:none;animation:riseup 0.8s ease forwards}
+  @keyframes riseup{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-50px)}}
+  #win{display:none;position:absolute;inset:0;background:rgba(255,240,248,0.97);z-index:20;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+  #win h2{font-size:26px;font-weight:500;color:#c24475;margin-bottom:12px}
+  #win .msg{font-size:16px;color:#a03360;line-height:1.7;max-width:340px}
+  #win .big{font-size:64px;margin-bottom:16px;animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+  #restart{margin-top:24px;padding:10px 28px;background:#c24475;color:#fff;border:none;border-radius:50px;font-size:14px;cursor:pointer}
+  #intro{position:absolute;inset:0;background:rgba(255,240,248,0.96);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  #intro h2{font-size:22px;color:#c24475;font-weight:500}
+  #intro p{font-size:14px;color:#a03360;text-align:center;max-width:280px;line-height:1.6}
+  #intro button{padding:12px 32px;background:#c24475;color:#fff;border:none;border-radius:50px;font-size:15px;cursor:pointer}
+  #confetti-layer{position:absolute;inset:0;pointer-events:none;z-index:15}
+</style>
+</head>
+<body>
+
+<div id="game">
+  <div id="intro">
+    <div style="font-size:52px">❤️</div>
+    <h2>Atrapa mis corazones</h2>
+    <p>Haz clic en los corazones que caen para atraparlos.<br>¡Junta 20 y tendrás una sorpresa!</p>
+    <button onclick="startGame()">Jugar ✨</button>
+  </div>
+
+  <div id="score-bar">
+    <span>❤️</span>
+    <span id="count">0</span>
+    <span style="color:#e8a0bc">/</span>
+    <span>20</span>
+    <div id="progress"><div id="progress-fill"></div></div>
+  </div>
+
+  <canvas id="confetti-layer"></canvas>
+
+  <div id="win">
+    <div class="big">💝</div>
+    <h2>¡Te ganaste...</h2>
+    <p class="msg">cada corazón atrapado vale lo mucho que te amo mi boba</p>
+    <button id="restart" onclick="resetGame()">Jugar de nuevo 💕</button>
+  </div>
+</div>
+
+<script>
+const game = document.getElementById('game');
+const countEl = document.getElementById('count');
+const fill = document.getElementById('progress-fill');
+const winEl = document.getElementById('win');
+const confCanvas = document.getElementById('confetti-layer');
+const ctx = confCanvas.getContext('2d');
+
+let score = 0, spawnTimer, confettiParts = [], confAnim, running = false;
+
+const emojis = ['❤️','🩷','💕','💗','💖','💓','💞','🌸'];
+
+function startGame() {
+  document.getElementById('intro').style.display = 'none';
+  running = true;
+  spawnTimer = setInterval(spawnHeart, 900);
+}
+
+function spawnHeart() {
+  if (!running) return;
+  const el = document.createElement('div');
+  el.className = 'heart';
+  el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+  const x = Math.random() * (game.offsetWidth - 50) + 10;
+  const dur = 2.8 + Math.random() * 2;
+  el.style.left = x + 'px';
+  el.style.animationDuration = dur + 's';
+  el.style.fontSize = (22 + Math.random() * 16) + 'px';
+  game.appendChild(el);
+
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    catchHeart(el, x);
+  });
+
+  setTimeout(() => { if (el.parentNode) el.remove(); }, dur * 1000 + 100);
+}
+
+function catchHeart(el, x) {
+  if (el.classList.contains('caught')) return;
+  el.classList.add('caught');
+  score++;
+  countEl.textContent = score;
+  fill.style.width = (score / 20 * 100) + '%';
+
+  const top = el.getBoundingClientRect().top - game.getBoundingClientRect().top;
+  const plus = document.createElement('div');
+  plus.className = 'plus';
+  plus.textContent = '+1 💕';
+  plus.style.left = (parseFloat(el.style.left) + 10) + 'px';
+  plus.style.top = top + 'px';
+  game.appendChild(plus);
+  setTimeout(() => plus.remove(), 900);
+
+  if (score >= 20) win();
+}
+
+function win() {
+  running = false;
+  clearInterval(spawnTimer);
+  setTimeout(() => {
+    winEl.style.display = 'flex';
+    launchConfetti();
+  }, 400);
+}
+
+function launchConfetti() {
+  confCanvas.width = game.offsetWidth;
+  confCanvas.height = game.offsetHeight;
+  confettiParts = Array.from({ length: 80 }, () => ({
+    x: Math.random() * confCanvas.width,
+    y: Math.random() * -confCanvas.height * 0.5,
+    r: 4 + Math.random() * 6,
+    d: Math.random() * 3 + 1,
+    color: ['#e87fa8','#f9c5d5','#c24475','#ffb3cc','#ff6699','#ffe0ee'][Math.floor(Math.random() * 6)],
+    swing: Math.random() * 0.3,
+    angle: Math.random() * Math.PI * 2
+  }));
+  confAnim = requestAnimationFrame(drawConfetti);
+}
+
+function drawConfetti() {
+  ctx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+  confettiParts.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+    p.y += p.d;
+    p.x += Math.sin(p.angle) * p.swing;
+    p.angle += 0.05;
+    if (p.y > confCanvas.height) p.y = -10;
+  });
+  confAnim = requestAnimationFrame(drawConfetti);
+}
+
+function resetGame() {
+  cancelAnimationFrame(confAnim);
+  ctx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+  score = 0;
+  countEl.textContent = 0;
+  fill.style.width = '0%';
+  winEl.style.display = 'none';
+  document.querySelectorAll('.heart, .plus').forEach(e => e.remove());
+  running = true;
+  spawnTimer = setInterval(spawnHeart, 900);
+}
+</script>
+</body>
+</html>
